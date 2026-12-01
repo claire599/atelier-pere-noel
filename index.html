@@ -828,6 +828,7 @@ section+.cave-floor,.rules+.cave-floor,.legend+.cave-floor{margin-top:56px}
 @keyframes stSway{0%{transform:translateX(-7px) rotate(-12deg) scale(.85);opacity:.7}50%{opacity:1}100%{transform:translateX(7px) rotate(12deg) scale(1.1);opacity:.85}}
 #trl .tr-rain em{position:absolute;top:-2vh;width:3px;height:3px;border-radius:50%;background:#FFF2C0;box-shadow:0 0 6px #FFD86A;animation:stDust linear infinite}
 @keyframes stDust{0%{transform:translateY(0);opacity:0}10%{opacity:.9}50%{opacity:.3}70%{opacity:.9}100%{transform:translateY(108vh);opacity:0}}
+@media(max-width:1100px){.hotte{margin-top:185px!important}}@media(max-width:760px){.trpill{font-size:12px!important;padding:5px 12px!important}}
 </style></head>
 <body class="bg-sapinv tf-santa">
 
@@ -1132,7 +1133,8 @@ function reached(i){return S.obj[i]>0&&tot(i)>=S.obj[i];}
 function turboN(n){var c=0;TURBO.forEach(function(v){if(n>=v)c++;});return c;}
 function offSum(uptoToday){var n=0,now=NOW();for(var w=0;w<OFF.length;w++){if(uptoToday&&new Date(AN,MOIS,OFF[w])>now)continue;n+=S.off[w];}return n;}
 /* cumul : ventes nettes uniquement (jamais le report) + ventes du week-end */
-function monthTotals(){var cn=offSum(false);for(var i=0;i<NB;i++)cn+=S.net[i];return {cn:cn,co:OBJ_MOIS,ok:cn>=OBJ_MOIS};}
+/* le report du 1er décembre vient de novembre : seul report compté dans la hotte */
+function monthTotals(){var cn=offSum(false)+(S.rep[0]||0);for(var i=0;i<NB;i++)cn+=S.net[i];return {cn:cn,co:OBJ_MOIS,ok:cn>=OBJ_MOIS};}
 function monthPct(){var M=monthTotals();return M.co>0?M.cn/M.co*100:0;}
 /* jours travaillés restants (aujourd'hui compris tant que la journée n'est pas finie) */
 function daysLeft(){if(!started())return NB;var n=0;for(var i=0;i<NB;i++)if(!isPast(i))n++;return n;}
@@ -1770,7 +1772,7 @@ function renderHotte(){
 /* ---------- REGISTRE & TROPHÉES ---------- */
 function renderTotals(){
   var cn=0,co=0,ok=0,ko=0;
-  for(var i=0;i<=CI;i++){if(!started())break;cn+=S.net[i];co+=S.obj[i];if(reached(i))ok++;else if(isPast(i))ko++;}
+  for(var i=0;i<=CI;i++){if(!started())break;cn+=S.net[i]+(i===0?(S.rep[0]||0):0);co+=S.obj[i];if(reached(i))ok++;else if(isPast(i))ko++;}
   var os=offSum(true);cn+=os;var d=cn-co,M=monthTotals(),dl=daysLeft(),rest=Math.max(0,OBJ_MOIS-M.cn);
   $("totals").innerHTML=
     '<div class="tb"><div class="v">'+cn+'</div><div class="l">🎁 Cadeaux emballés'+(os?' (dont '+os+' le week-end)':'')+'</div><div class="x '+(d>=0?"pos":"neg")+'">'+(d>=0?"+":"")+d+' vs commandes</div></div>'
@@ -2513,7 +2515,7 @@ function lolli(x,y,r,pal,id){var C=pal?['#2E9E5A','#E0203A']:['#E0203A','#2E9E5A
 function drag(x,y,r,k){return '<circle cx="'+x.toFixed(1)+'" cy="'+(y+1.5).toFixed(1)+'" r="'+r+'" fill="#000" opacity=".22"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r+'" fill="url(#drg'+k+')"/><ellipse cx="'+(x-r*.32).toFixed(1)+'" cy="'+(y-r*.4).toFixed(1)+'" rx="'+(r*.35).toFixed(1)+'" ry="'+(r*.2).toFixed(1)+'" fill="#fff" opacity=".9"/>';}
 function buildIce(){var b=$("aIce"),av=b&&b.parentNode;if(!b)return;var W=av.offsetWidth,H=av.offsetHeight,s='',A=av.getBoundingClientRect(),rects=[];
   /* guirlandes autour des fenêtres */
-  [].slice.call(av.querySelectorAll('.door:not(.empty)')).forEach(function(d,k){var r=d.getBoundingClientRect(),x=r.left-A.left,y=r.top-A.top;rects.push([x-14,y-14,r.width+28,r.height+28]);s+=wreathFrame(x-3,y-3,r.width+6,r.height+3,k+1);});
+  var KZ=(A.width/(W||1))||1;[].slice.call(av.querySelectorAll('.door:not(.empty)')).forEach(function(d,k){var r=d.getBoundingClientRect(),x=(r.left-A.left)/KZ,y=(r.top-A.top)/KZ,rw=r.width/KZ,rh=r.height/KZ;rects.push([x-14,y-14,rw+28,rh+28]);s+=wreathFrame(x-3,y-3,rw+6,rh+3,k+1);});
   /* structure en confiserie : piliers de réglisse, sucettes-chapiteaux, dragées alignées, réglisses multicouches */
   var minX=W,maxX=0,minY=H,maxY=0;rects.forEach(function(q){minX=Math.min(minX,q[0]);maxX=Math.max(maxX,q[0]+q[2]);minY=Math.min(minY,q[1]);maxY=Math.max(maxY,q[1]+q[3]);});
   if(!rects.length){minX=60;maxX=W-60;minY=60;maxY=H-40;}
@@ -2548,7 +2550,7 @@ function buildGarlandFrame(){var box=$("aFrame"),av=box&&box.parentNode;if(!box)
       +[-30,90,210].map(function(r){return '<path transform="rotate('+r+')" d="M0 0 Q6 -6 10 -2 Q14 -10 20 -6 Q24 -12 30 -4 Q26 4 20 2 Q16 10 10 4 Q6 8 0 0Z" fill="#1E7A45" stroke="#0A3A20" stroke-width="1.2"/>';}).join('')
       +'<circle cx="-3" cy="-2" r="5" fill="#E0203A" stroke="#7A0A16"/><circle cx="4" cy="2" r="5" fill="#E0203A" stroke="#7A0A16"/><circle cx="-1" cy="6" r="5" fill="#E0203A" stroke="#7A0A16"/><circle cx="-5" cy="-4" r="1.5" fill="#fff"/></g>';}
   document.body.removeChild(tmp);box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'">'+s+'</svg>';}
-function buildCave(){
+function buildCave(){fitAvent();
   var floors=[].slice.call(document.querySelectorAll(".cave-floor")),vw=document.documentElement.clientWidth,wrap=document.querySelector("main.wrap");
   if(!floors.length||!wrap)return;
   var inner=wrap.getBoundingClientRect().left+16,WALL=22,mW=Math.max(0,Math.min(160,inner-30-WALL)),hw=Math.max(0,Math.min(100,mW-6));
@@ -2565,6 +2567,12 @@ function buildCave(){
     f.innerHTML=h;});
   buildCaveBgs(floors);buildRoof();buildGarlandFrame();
 }
+/* petits écrans : la maison de l'Avent garde sa mise en page d'ordinateur, réduite proportionnellement */
+function fitAvent(){var av=document.querySelector("main .avent");if(!av)return;var p=av.parentNode,cs=getComputedStyle(p),pw=p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),BASE=1000;
+  if(pw>=BASE){["width","max-width","transform","transform-origin","margin-top","margin-bottom","margin-left","margin-right"].forEach(function(k){av.style.removeProperty(k);});return;}
+  var k=pw/BASE;av.style.setProperty("width",BASE+"px","important");av.style.setProperty("max-width","none","important");av.style.transformOrigin="0 0";av.style.transform="scale("+k.toFixed(4)+")";
+  av.style.setProperty("margin-left","0","important");av.style.setProperty("margin-right","0","important");av.style.setProperty("margin-top",Math.round(250*k)+"px","important");
+  av.style.setProperty("margin-bottom",(-Math.round(av.offsetHeight*(1-k))+Math.round(110*k)+14)+"px","important");}
 var CAVE_H=0;function caveCheck(){var h=document.body.scrollHeight;if(Math.abs(h-CAVE_H)>4){CAVE_H=h;buildCave();}}
 window.addEventListener("resize",function(){clearTimeout(window._cvT);window._cvT=setTimeout(function(){CAVE_H=0;caveCheck();},200);});
 setInterval(caveCheck,1500);
